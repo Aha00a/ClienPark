@@ -1,5 +1,3 @@
-const url = require('url');
-const fetch = require('node-fetch');
 const Cache = require('./modules/utils/Cache');
 const WebBrowserLauncher = require('./modules/utils/WebBrowserLauncher');
 
@@ -17,13 +15,11 @@ class Clien {
     }
 
     static async getClienArticlesWithPage(page, {cookie} = {}) {
-        const url = `https://clien.net/service/board/park?&od=T33&po=${page}`;
+        const url = `https://www.clien.net/service/board/park?&od=T33&po=${page}`;
         console.log(`crawl\t${url}`);
         const response = await fetch(url, {
             method: 'GET',
-            headers: {
-                Cookie: cookie
-            }
+            headers: cookie ? {Cookie: cookie} : {}
         });
         const text = await response.text();
         const match = text.match(/document.cookie="(\w+=\w+)"/);
@@ -33,11 +29,11 @@ class Clien {
         return text
             .match(new RegExp('(?<=href=")/service/board/park/(\\d+)[^"]+', 'g'))
             .filter(v => !v.endsWith("#comment-point"))
-            .map(v => `https://clien.net${v}`);
+            .map(v => `https://www.clien.net${v.replace(/&amp;/g, '&')}`);
     }
 
     static getClienId(articleUrl) {
-        const path = url.parse(articleUrl).pathname.split('/');
+        const path = new URL(articleUrl).pathname.split('/');
         return path[path.length - 1];
     }
 }
@@ -51,8 +47,8 @@ class Clien {
 
         // noinspection JSUnusedLocalSymbols
         const [version ,major, minor, patch] = process.version.match(/v(\d+)\.(\d+)\.(\d+)/).map(v => parseInt(v));
-        if(!major || major < 10) {
-            console.error("Requires node version 10 or higher");
+        if(!major || major < 18) {
+            console.error("Requires node version 18 or higher");
             return;
         }
 
